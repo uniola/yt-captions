@@ -41,6 +41,50 @@ def clean_captions(text, timestamps=False):
 
     return "\n".join(cleaned_lines)
 
+# Common YouTube caption language codes shown in --help. This is only a hint:
+# yt-dlp accepts any language code, and availability depends on the video.
+COMMON_LANGUAGES = [
+    ("en", "English"), ("ja", "Japanese"), ("es", "Spanish"),
+    ("fr", "French"), ("de", "German"), ("it", "Italian"),
+    ("pt", "Portuguese"), ("ru", "Russian"), ("ko", "Korean"),
+    ("hi", "Hindi"), ("ar", "Arabic"),
+    ("zh-Hans", "Chinese (Simplified)"), ("zh-Hant", "Chinese (Traditional)"),
+]
+
+def language_help_epilog():
+    """Build the --help epilog listing common language codes, three per row."""
+    lines = ["Common --lang codes (any yt-dlp --sub-lang value is accepted):"]
+    row = []
+    for code, name in COMMON_LANGUAGES:
+        row.append(f"{code:<8}{name}")
+        if len(row) == 3:
+            lines.append("  " + "".join(f"{cell:<26}" for cell in row).rstrip())
+            row = []
+    if row:
+        lines.append("  " + "".join(f"{cell:<26}" for cell in row).rstrip())
+    lines.append("")
+    lines.append("Tip: run with --list-langs to see the languages actually")
+    lines.append("available for a specific video.")
+    return "\n".join(lines)
+
+def ensure_yt_dlp():
+    """Exit with a helpful message if yt-dlp is not available."""
+    try:
+        subprocess.run(["yt-dlp", "--version"], check=True, stdout=subprocess.DEVNULL)
+    except FileNotFoundError:
+        print("Error: yt-dlp is not available. Run this script with `uv run get_captions.py ...`, or install the dependencies with `uv sync`.")
+        sys.exit(1)
+
+def list_languages(url):
+    """List the caption languages available for a video via yt-dlp --list-subs."""
+    ensure_yt_dlp()
+    print("Available caption languages (use a code from the 'Language' column with --lang):\n")
+    try:
+        subprocess.run(["yt-dlp", "--list-subs", "--skip-download", url], check=True)
+    except subprocess.CalledProcessError:
+        print("\nError: could not list caption languages. Check that the URL is correct and the video is available.")
+        sys.exit(1)
+
 def sanitize_filename(name):
     """Sanitize filename to avoid unsafe characters, allowing safe Unicode characters."""
     name = unicodedata.normalize('NFKC', name)
@@ -53,11 +97,7 @@ def download_captions(url, lang="en", shorten=False, name=None, timestamps=False
     os.makedirs(output_dir, exist_ok=True)
 
     # Check if yt-dlp is installed
-    try:
-        subprocess.run(["yt-dlp", "--version"], check=True, stdout=subprocess.DEVNULL)
-    except FileNotFoundError:
-        print("Error: yt-dlp is not available. Run this script with `uv run get_captions.py ...`, or install the dependencies with `uv sync`.")
-        sys.exit(1)
+    ensure_yt_dlp()
 
     # Use a temporary directory within output_dir.
     with tempfile.TemporaryDirectory(dir=output_dir) as temp_dir:
@@ -94,12 +134,21 @@ def download_captions(url, lang="en", shorten=False, name=None, timestamps=False
     print(f"Captions have been saved to {output_path}.")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="YouTube Caption Downloader")
+    parser = argparse.ArgumentParser(
+        description="YouTube Caption Downloader",
+        epilog=language_help_epilog(),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("url", help="YouTube video URL")
-    parser.add_argument("--lang", default="en", help="Caption language (default: en)")
+    parser.add_argument("--lang", default="en", help="Caption language code (default: en). See common codes below, or use --list-langs to list a video's available languages.")
+    parser.add_argument("--list-langs", action="store_true", help="List the caption languages available for the given video and exit")
     parser.add_argument("--shorten", action="store_true", help="Use short file names")
     parser.add_argument("--name", help="Custom filename (without extension)")
     parser.add_argument("--timestamps", action="store_true", help="Prefix each caption line with its start time [HH:MM:SS]")
     args = parser.parse_args()
+
+    if args.list_langs:
+        list_languages(args.url)
+        sys.exit(0)
 
     download_captions(args.url, args.lang, args.shorten, args.name, args.timestamps)

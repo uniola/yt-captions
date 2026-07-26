@@ -20,7 +20,8 @@ Run the script with `uv run` (uv resolves and provides `yt-dlp` automatically):
 uv run get_captions.py "https://www.youtube.com/watch?v=XXXXXXXXXXX" --lang en --shorten --name "custom_filename"
 ```
 
-- `--lang en` : Specifies the caption language (default: en).
+- `--lang en` : Specifies the caption language code (default: en). Common codes are listed in `--help`, and any `yt-dlp --sub-lang` value is accepted.
+- `--list-langs` : Lists the caption languages actually available for the given video, then exits (e.g. `uv run get_captions.py "URL" --list-langs`).
 - `--shorten` : Uses shortened file name (video ID).
 - `--name "custom_filename"` : Saves the file with the specified name (sanitized for safety). If not specified, the default name is used.
 - `--timestamps` : Prefixes each caption line with its start time as `[HH:MM:SS]`.
