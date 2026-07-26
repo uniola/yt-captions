@@ -6,22 +6,37 @@ import argparse
 import tempfile
 import unicodedata
 
-def clean_captions(text):
-    """Remove timestamps, HTML tags, and consecutive duplicate lines."""
-    # Remove timestamps (e.g., "00:01:23.456 --> 00:01:25.789")
-    text = re.sub(r'^\d{2}:\d{2}:\d{2}\.\d{3} -->.*$', '', text, flags=re.MULTILINE)
+def clean_captions(text, timestamps=False):
+    """Clean YouTube captions by removing HTML tags and consecutive duplicate lines.
 
-    # Remove HTML tags (e.g., "<i>text</i>" → "text")
-    text = re.sub(r'<[^>]*>', '', text)
+    Timestamp cue lines (e.g., "00:01:23.456 --> 00:01:25.789") are always removed.
+    When timestamps is True, each caption line is prefixed with its start time as
+    "[HH:MM:SS]" instead of dropping the timing information entirely.
+    """
+    # Matches a VTT cue line and captures the start time down to the second.
+    cue_pattern = re.compile(r'^(\d{2}:\d{2}:\d{2})\.\d{3} -->')
 
-    # Remove empty lines and consecutive duplicate lines
     lines = text.split("\n")
     cleaned_lines = []
     prev_line = None
+    current_ts = None
     for line in lines:
         line = line.strip()
+
+        # Handle cue timing lines: capture the start time, then drop the line.
+        cue_match = cue_pattern.match(line)
+        if cue_match:
+            current_ts = cue_match.group(1)
+            continue
+
+        # Remove HTML/inline tags (e.g., "<i>text</i>" → "text")
+        line = re.sub(r'<[^>]*>', '', line).strip()
+
         if line and line != prev_line:  # Remove empty & consecutive duplicate lines
-            cleaned_lines.append(line)
+            if timestamps and current_ts:
+                cleaned_lines.append(f"[{current_ts}] {line}")
+            else:
+                cleaned_lines.append(line)
             prev_line = line
 
     return "\n".join(cleaned_lines)
@@ -32,7 +47,7 @@ def sanitize_filename(name):
     name = re.sub(r'[^\w\d\u4E00-\u9FFF._-]', '_', name)  # Allow alphanumeric, CJK, dot, underscore, and hyphen
     return name.strip("._-")  # Remove leading/trailing dots, underscores, or hyphens
 
-def download_captions(url, lang="en", shorten=False, name=None):
+def download_captions(url, lang="en", shorten=False, name=None, timestamps=False):
     """Download and clean YouTube captions, save in ./output."""
     output_dir = "./output"
     os.makedirs(output_dir, exist_ok=True)
@@ -71,7 +86,7 @@ def download_captions(url, lang="en", shorten=False, name=None):
                 output_path = os.path.join(output_dir, filename.replace(".vtt", ".txt"))
                 with open(input_path, "r", encoding="utf-8") as f:
                     raw_text = f.read()
-                cleaned_text = clean_captions(raw_text)
+                cleaned_text = clean_captions(raw_text, timestamps=timestamps)
                 # Save the cleaned captions to output_path
                 with open(output_path, "w", encoding="utf-8") as f:
                     f.write(cleaned_text)
@@ -84,6 +99,7 @@ if __name__ == "__main__":
     parser.add_argument("--lang", default="en", help="Caption language (default: en)")
     parser.add_argument("--shorten", action="store_true", help="Use short file names")
     parser.add_argument("--name", help="Custom filename (without extension)")
+    parser.add_argument("--timestamps", action="store_true", help="Prefix each caption line with its start time [HH:MM:SS]")
     args = parser.parse_args()
 
-    download_captions(args.url, args.lang, args.shorten, args.name)
+    download_captions(args.url, args.lang, args.shorten, args.name, args.timestamps)

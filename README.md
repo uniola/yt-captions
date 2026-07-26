@@ -23,6 +23,7 @@ uv run get_captions.py "https://www.youtube.com/watch?v=XXXXXXXXXXX" --lang en -
 - `--lang en` : Specifies the caption language (default: en).
 - `--shorten` : Uses shortened file name (video ID).
 - `--name "custom_filename"` : Saves the file with the specified name (sanitized for safety). If not specified, the default name is used.
+- `--timestamps` : Prefixes each caption line with its start time as `[HH:MM:SS]`.
 
 Captions are always saved in the `./output/` directory.
 
