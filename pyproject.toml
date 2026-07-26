@@ -1,0 +1,15 @@
+[project]
+name = "yt-captions"
+version = "0.1.0"
+description = "Download YouTube captions (including auto-generated ones) and convert them into a readable format."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = [
+    "yt-dlp",
+]
+
+[tool.uv]
+# Single-script tool: install dependencies into the environment,
+# but do not build/install this project itself as a package.
+package = false

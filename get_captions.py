@@ -41,7 +41,7 @@ def download_captions(url, lang="en", shorten=False, name=None):
     try:
         subprocess.run(["yt-dlp", "--version"], check=True, stdout=subprocess.DEVNULL)
     except FileNotFoundError:
-        print("Error: yt-dlp is not installed. Please install it using `pip install yt-dlp`.")
+        print("Error: yt-dlp is not available. Run this script with `uv run get_captions.py ...`, or install the dependencies with `uv sync`.")
         sys.exit(1)
 
     # Use a temporary directory within output_dir.

@@ -2,18 +2,22 @@
 
 This tool allows you to download YouTube captions (including auto-generated ones) and convert them into a readable format.
 
+This project uses [uv](https://docs.astral.sh/uv/) for dependency management.
+
 ## Installation
 
-First, install `yt-dlp`:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then sync the dependencies:
 
 ```sh
-pip install -r requirements.txt
+uv sync
 ```
 
 ## Usage
 
+Run the script with `uv run` (uv resolves and provides `yt-dlp` automatically):
+
 ```sh
-python get_captions.py "https://www.youtube.com/watch?v=XXXXXXXXXXX" --lang en --shorten --name "custom_filename"
+uv run get_captions.py "https://www.youtube.com/watch?v=XXXXXXXXXXX" --lang en --shorten --name "custom_filename"
 ```
 
 - `--lang en` : Specifies the caption language (default: en).
